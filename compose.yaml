@@ -1,0 +1,105 @@
+
+name: cloudvault
+
+services:
+
+  # ----------------------------------
+  # POSTGRESQL DATABASE
+  # ----------------------------------
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: cloudvault_dev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
+      POSTGRES_DB: cloudvault_docker
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U cloudvault_dev -d cloudvault_docker
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+
+  # ----------------------------------
+  # FASTAPI BACKEND
+  # ----------------------------------
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    environment:
+      DATABASE_URL: postgresql://cloudvault_dev:${POSTGRES_PASSWORD}@db:5432/cloudvault_docker
+
+      STORAGE_BACKEND: s3
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME}
+      AWS_REGION: ${AWS_REGION}
+      AWS_PROFILE: ${AWS_PROFILE}
+
+      CLOUDVAULT_CREATE_TABLES: "1"
+      HOME: /home/cloudvault
+
+    volumes:
+      - type: bind
+        source: ${AWS_DIR}
+        target: /home/cloudvault/.aws
+        read_only: true
+
+      - type: bind
+        source: ./backend/storage
+        target: /app/storage
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+
+  # ----------------------------------
+  # REACT + NGINX FRONTEND
+  # ----------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8090:80"
+
+    depends_on:
+      api:
+        condition: service_healthy
+
+
+# ----------------------------------
+# PERSISTENT DATABASE STORAGE
+# ----------------------------------
+volumes:
+  postgres_data:

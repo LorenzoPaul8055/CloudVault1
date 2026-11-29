@@ -1,0 +1,70 @@
+
+# ==================================
+# CLOUDVAULT - GITIGNORE
+# ==================================
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+**/.aws/
+.aws/
+*.pem
+*.key
+*.p12
+
+# Python environments
+venv/
+.venv/
+env/
+
+# Python generated files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Python testing
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Node.js and React
+node_modules/
+dist/
+build/
+coverage/
+.npm/
+
+# Local file storage
+backend/storage/
+
+# Databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Editor settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+
+# AWS credentials
+aws_access_keys.csv
+credentials.csv
